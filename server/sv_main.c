@@ -757,6 +757,7 @@ SV_Frame
 
 ==================
 */
+extern qboolean serverWriteActive;
 void SV_Frame (int msec)
 {
 	time_before_game = time_after_game = 0;
@@ -773,6 +774,9 @@ void SV_Frame (int msec)
 	// check timeouts
 	SV_CheckTimeouts ();
 
+	// if ( serverWriteActive ) {
+	// 	Com_Printf("ERROR: Reading server's write\n");
+	// }
 	// get packets from clients
 	SV_ReadPackets ();
 

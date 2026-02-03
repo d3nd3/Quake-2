@@ -1553,13 +1553,17 @@ void Qcommon_Frame (int msec)
 
 	SV_Frame (msec);
 
-	if (host_speeds->value)
+	if (host_speeds->value) {
 		time_between = Sys_Milliseconds ();		
+		// Com_Printf("before: %i\n",time_between);
+	}
 
 	CL_Frame (msec);
 
-	if (host_speeds->value)
-		time_after = Sys_Milliseconds ();		
+	if (host_speeds->value) {
+		time_after = Sys_Milliseconds ();
+		// Com_Printf("after: %i\n",time_after);
+	}
 
 
 	if (host_speeds->value)

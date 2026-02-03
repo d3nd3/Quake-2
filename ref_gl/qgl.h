@@ -422,6 +422,10 @@ extern BOOL ( WINAPI * qwglSetDeviceGammaRampEXT ) ( const unsigned char *pRed, 
 
 #endif
 
+#ifdef __linux__
+extern void ( * qlglSwapIntervalEXT)( int interval );
+#endif
+
 /*
 ** extension constants
 */

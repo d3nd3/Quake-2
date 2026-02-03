@@ -74,17 +74,17 @@ void GL_EnableMultitexture( qboolean enable )
 
 	if ( enable )
 	{
-		GL_SelectTexture( GL_TEXTURE1_SGIS );
+		GL_SelectTexture( GL_TEXTURE1_ARB );
 		qglEnable( GL_TEXTURE_2D );
 		GL_TexEnv( GL_REPLACE );
 	}
 	else
 	{
-		GL_SelectTexture( GL_TEXTURE1_SGIS );
+		GL_SelectTexture( GL_TEXTURE1_ARB );
 		qglDisable( GL_TEXTURE_2D );
 		GL_TexEnv( GL_REPLACE );
 	}
-	GL_SelectTexture( GL_TEXTURE0_SGIS );
+	GL_SelectTexture( GL_TEXTURE0_ARB );
 	GL_TexEnv( GL_REPLACE );
 }
 
@@ -95,7 +95,7 @@ void GL_SelectTexture( GLenum texture )
 	if ( !qglSelectTextureSGIS )
 		return;
 
-	if ( texture == GL_TEXTURE0_SGIS )
+	if ( texture == GL_TEXTURE0_ARB )
 		tmu = 0;
 	else
 		tmu = 1;
@@ -106,9 +106,9 @@ void GL_SelectTexture( GLenum texture )
 	gl_state.currenttmu = tmu;
 
 	if ( tmu == 0 )
-		qglSelectTextureSGIS( GL_TEXTURE0_SGIS );
+		qglSelectTextureSGIS( GL_TEXTURE0_ARB );
 	else
-		qglSelectTextureSGIS( GL_TEXTURE1_SGIS );
+		qglSelectTextureSGIS( GL_TEXTURE1_ARB );
 }
 
 void GL_TexEnv( GLenum mode )
@@ -137,7 +137,7 @@ void GL_Bind (int texnum)
 void GL_MBind( GLenum target, int texnum )
 {
 	GL_SelectTexture( target );
-	if ( target == GL_TEXTURE0_SGIS )
+	if ( target == GL_TEXTURE0_ARB )
 	{
 		if ( gl_state.currenttextures[0] == texnum )
 			return;

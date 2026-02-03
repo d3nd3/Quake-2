@@ -40,6 +40,22 @@ int		c_visible_lightmaps;
 int		c_visible_textures;
 
 #define GL_LIGHTMAP_FORMAT GL_RGBA
+// #define GL_LIGHTMAP_FORMAT GL_RGBA32F
+
+void checkGLError(const char* context) {
+    GLenum error = glGetError();
+    if (error != GL_NO_ERROR) {
+        const char* errorString = NULL;
+        switch (error) {
+            case GL_INVALID_ENUM:      errorString = "GL_INVALID_ENUM"; break;
+            case GL_INVALID_VALUE:     errorString = "GL_INVALID_VALUE"; break;
+            case GL_INVALID_OPERATION: errorString = "GL_INVALID_OPERATION"; break;
+            case GL_OUT_OF_MEMORY:     errorString = "GL_OUT_OF_MEMORY"; break;
+            default:                   errorString = "Unknown error"; break;
+        }
+        Com_Printf("OpenGL Error in %s: %s (0x%X)\n", context, errorString, error);
+    }
+}
 
 typedef struct
 {
@@ -53,6 +69,7 @@ typedef struct
 	// the lightmap texture data needs to be kept in
 	// main memory so texsubimage can update properly
 	byte		lightmap_buffer[4*BLOCK_WIDTH*BLOCK_HEIGHT];
+	// float		lightmap_buffer[4*BLOCK_WIDTH*BLOCK_HEIGHT];
 } gllightmapstate_t;
 
 static gllightmapstate_t gl_lms;
@@ -323,6 +340,9 @@ void R_BlendLightmaps (void)
 	if (!r_worldmodel->lightdata)
 		return;
 
+	// Why does this do nothing when multitexture is active?
+	// It is because gl_lms.lightmap_surfaces is empty
+	// Why is gl_lms.lightmap_surfaces empty?
 	// don't bother writing Z
 	qglDepthMask( 0 );
 
@@ -359,6 +379,7 @@ void R_BlendLightmaps (void)
 			else
 			{
 				qglBlendFunc (GL_ZERO, GL_SRC_COLOR );
+				// qglBlendFunc (GL_DST_COLOR, GL_SRC_COLOR );
 			}
 		}
 	}
@@ -371,6 +392,7 @@ void R_BlendLightmaps (void)
 	*/
 	for ( i = 1; i < MAX_LIGHTMAPS; i++ )
 	{
+
 		if ( gl_lms.lightmap_surfaces[i] )
 		{
 			if (currentmodel == r_worldmodel)
@@ -379,8 +401,10 @@ void R_BlendLightmaps (void)
 
 			for ( surf = gl_lms.lightmap_surfaces[i]; surf != 0; surf = surf->lightmapchain )
 			{
-				if ( surf->polys )
+				
+				if ( surf->polys ) {
 					DrawGLPolyChain( surf->polys, 0, 0 );
+				}
 			}
 		}
 	}
@@ -442,7 +466,7 @@ void R_BlendLightmaps (void)
 				}
 
 				base = gl_lms.lightmap_buffer;
-				base += ( surf->dlight_t * BLOCK_WIDTH + surf->dlight_s ) * LIGHTMAP_BYTES;
+				base += ( surf->dlight_t * BLOCK_WIDTH + surf->dlight_s) * LIGHTMAP_BYTES;
 
 				R_BuildLightMap (surf, base, BLOCK_WIDTH*LIGHTMAP_BYTES);
 			}
@@ -557,7 +581,8 @@ dynamic:
 							  smax, tmax, 
 							  GL_LIGHTMAP_FORMAT, 
 							  GL_UNSIGNED_BYTE, temp );
-
+			// Com_Printf("578Size: %i\n", smax*tmax);
+			checkGLError("glTexSubImage2D");
 			fa->lightmapchain = gl_lms.lightmap_surfaces[fa->lightmaptexturenum];
 			gl_lms.lightmap_surfaces[fa->lightmaptexturenum] = fa;
 		}
@@ -660,6 +685,7 @@ void DrawTextureChains (void)
 	{
 		for ( i = 0, image=gltextures ; i<numgltextures ; i++,image++)
 		{
+			
 			if (!image->registration_sequence)
 				continue;
 			if (!image->texturechain)
@@ -668,17 +694,22 @@ void DrawTextureChains (void)
 
 			for ( s = image->texturechain; s ; s=s->texturechain)
 			{
-				if ( !( s->flags & SURF_DRAWTURB ) )
+				
+				if ( !( s->flags & SURF_DRAWTURB ) ) {
+					//but doesn't this create lightmap_surface only for use with GL_BLEND ?
 					R_RenderBrushPoly (s);
+				}
 			}
 		}
-
+		//this is already false, so idk why we do this
 		GL_EnableMultitexture( false );
+		//mostly equivalent to above except we NULL the texturechain afterwards.and we use GL_REPLACE, not GL_MODULATE.
 		for ( i = 0, image=gltextures ; i<numgltextures ; i++,image++)
 		{
 			if (!image->registration_sequence)
 				continue;
 			s = image->texturechain;
+			//we do not NULL the texturechain if it is already NULL. (optimisation).
 			if (!s)
 				continue;
 
@@ -687,7 +718,7 @@ void DrawTextureChains (void)
 				if ( s->flags & SURF_DRAWTURB )
 					R_RenderBrushPoly (s);
 			}
-
+			//we're done with this texturechain , NULL it.
 			image->texturechain = NULL;
 		}
 //		GL_EnableMultitexture( true );
@@ -736,10 +767,10 @@ dynamic:
 			smax = (surf->extents[0]>>4)+1;
 			tmax = (surf->extents[1]>>4)+1;
 
-			R_BuildLightMap( surf, (void *)temp, smax*4 );
+			R_BuildLightMap( surf, (void *)temp, smax*4);
 			R_SetCacheState( surf );
 
-			GL_MBind( GL_TEXTURE1_SGIS, gl_state.lightmap_textures + surf->lightmaptexturenum );
+			GL_MBind( GL_TEXTURE1_ARB, gl_state.lightmap_textures + surf->lightmaptexturenum );
 
 			lmtex = surf->lightmaptexturenum;
 
@@ -748,6 +779,8 @@ dynamic:
 							  smax, tmax, 
 							  GL_LIGHTMAP_FORMAT, 
 							  GL_UNSIGNED_BYTE, temp );
+			// Com_Printf("770Size: %i\n", smax*tmax);
+			checkGLError("glTexSubImage2D");
 
 		}
 		else
@@ -755,9 +788,9 @@ dynamic:
 			smax = (surf->extents[0]>>4)+1;
 			tmax = (surf->extents[1]>>4)+1;
 
-			R_BuildLightMap( surf, (void *)temp, smax*4 );
+			R_BuildLightMap( surf, (void *)temp, smax*4);
 
-			GL_MBind( GL_TEXTURE1_SGIS, gl_state.lightmap_textures + 0 );
+			GL_MBind( GL_TEXTURE1_ARB, gl_state.lightmap_textures + 0 );
 
 			lmtex = 0;
 
@@ -766,13 +799,15 @@ dynamic:
 							  smax, tmax, 
 							  GL_LIGHTMAP_FORMAT, 
 							  GL_UNSIGNED_BYTE, temp );
+			// Com_Printf("790Size: %i\n", smax*tmax);
+			checkGLError("glTexSubImage2D");
 
 		}
 
 		c_brush_polys++;
 
-		GL_MBind( GL_TEXTURE0_SGIS, image->texnum );
-		GL_MBind( GL_TEXTURE1_SGIS, gl_state.lightmap_textures + lmtex );
+		GL_MBind( GL_TEXTURE0_ARB, image->texnum );
+		GL_MBind( GL_TEXTURE1_ARB, gl_state.lightmap_textures + lmtex );
 
 //==========
 //PGM
@@ -790,8 +825,8 @@ dynamic:
 				qglBegin (GL_POLYGON);
 				for (i=0 ; i< nv; i++, v+= VERTEXSIZE)
 				{
-					qglMTexCoord2fSGIS( GL_TEXTURE0_SGIS, (v[3]+scroll), v[4]);
-					qglMTexCoord2fSGIS( GL_TEXTURE1_SGIS, v[5], v[6]);
+					qglMTexCoord2fSGIS( GL_TEXTURE0_ARB, (v[3]+scroll), v[4]);
+					qglMTexCoord2fSGIS( GL_TEXTURE1_ARB, v[5], v[6]);
 					qglVertex3fv (v);
 				}
 				qglEnd ();
@@ -805,8 +840,8 @@ dynamic:
 				qglBegin (GL_POLYGON);
 				for (i=0 ; i< nv; i++, v+= VERTEXSIZE)
 				{
-					qglMTexCoord2fSGIS( GL_TEXTURE0_SGIS, v[3], v[4]);
-					qglMTexCoord2fSGIS( GL_TEXTURE1_SGIS, v[5], v[6]);
+					qglMTexCoord2fSGIS( GL_TEXTURE0_ARB, v[3], v[4]);
+					qglMTexCoord2fSGIS( GL_TEXTURE1_ARB, v[5], v[6]);
 					qglVertex3fv (v);
 				}
 				qglEnd ();
@@ -819,8 +854,8 @@ dynamic:
 	{
 		c_brush_polys++;
 
-		GL_MBind( GL_TEXTURE0_SGIS, image->texnum );
-		GL_MBind( GL_TEXTURE1_SGIS, gl_state.lightmap_textures + lmtex );
+		GL_MBind( GL_TEXTURE0_ARB, image->texnum );
+		GL_MBind( GL_TEXTURE1_ARB, gl_state.lightmap_textures + lmtex );
 
 //==========
 //PGM
@@ -838,8 +873,8 @@ dynamic:
 				qglBegin (GL_POLYGON);
 				for (i=0 ; i< nv; i++, v+= VERTEXSIZE)
 				{
-					qglMTexCoord2fSGIS( GL_TEXTURE0_SGIS, (v[3]+scroll), v[4]);
-					qglMTexCoord2fSGIS( GL_TEXTURE1_SGIS, v[5], v[6]);
+					qglMTexCoord2fSGIS( GL_TEXTURE0_ARB, (v[3]+scroll), v[4]);
+					qglMTexCoord2fSGIS( GL_TEXTURE1_ARB, v[5], v[6]);
 					qglVertex3fv (v);
 				}
 				qglEnd ();
@@ -855,8 +890,8 @@ dynamic:
 				qglBegin (GL_POLYGON);
 				for (i=0 ; i< nv; i++, v+= VERTEXSIZE)
 				{
-					qglMTexCoord2fSGIS( GL_TEXTURE0_SGIS, v[3], v[4]);
-					qglMTexCoord2fSGIS( GL_TEXTURE1_SGIS, v[5], v[6]);
+					qglMTexCoord2fSGIS( GL_TEXTURE0_ARB, v[3], v[4]);
+					qglMTexCoord2fSGIS( GL_TEXTURE1_ARB, v[5], v[6]);
 					qglVertex3fv (v);
 				}
 				qglEnd ();
@@ -1006,9 +1041,9 @@ e->angles[0] = -e->angles[0];	// stupid quake bug
 e->angles[2] = -e->angles[2];	// stupid quake bug
 
 	GL_EnableMultitexture( true );
-	GL_SelectTexture( GL_TEXTURE0_SGIS );
+	GL_SelectTexture( GL_TEXTURE0_ARB );
 	GL_TexEnv( GL_REPLACE );
-	GL_SelectTexture( GL_TEXTURE1_SGIS );
+	GL_SelectTexture( GL_TEXTURE1_ARB );
 	GL_TexEnv( GL_MODULATE );
 
 	R_DrawInlineBModel ();
@@ -1219,10 +1254,10 @@ void R_DrawWorld (void)
 	if ( qglMTexCoord2fSGIS )
 	{
 		GL_EnableMultitexture( true );
-
-		GL_SelectTexture( GL_TEXTURE0_SGIS );
+		// Com_Printf("Multitexture stuff\n");
+		GL_SelectTexture( GL_TEXTURE0_ARB );
 		GL_TexEnv( GL_REPLACE );
-		GL_SelectTexture( GL_TEXTURE1_SGIS );
+		GL_SelectTexture( GL_TEXTURE1_ARB );
 
 		if ( gl_lightmap->value )
 			GL_TexEnv( GL_REPLACE );
@@ -1388,6 +1423,8 @@ static void LM_UploadBlock( qboolean dynamic )
 						  GL_LIGHTMAP_FORMAT,
 						  GL_UNSIGNED_BYTE,
 						  gl_lms.lightmap_buffer );
+		// Com_Printf("1414 Size: %i\n", BLOCK_WIDTH * height);
+		checkGLError("glTexSubImage2D");
 	}
 	else
 	{
@@ -1399,6 +1436,8 @@ static void LM_UploadBlock( qboolean dynamic )
 					   GL_LIGHTMAP_FORMAT, 
 					   GL_UNSIGNED_BYTE, 
 					   gl_lms.lightmap_buffer );
+		// Com_Printf("1427Size: %i\n", BLOCK_WIDTH*BLOCK_HEIGHT);
+		checkGLError("GLTexttImage2d");
 		if ( ++gl_lms.current_lightmap_texture == MAX_LIGHTMAPS )
 			ri.Sys_Error( ERR_DROP, "LM_UploadBlock() - MAX_LIGHTMAPS exceeded\n" );
 	}
@@ -1570,7 +1609,7 @@ void GL_BeginBuildingLightmaps (model_t *m)
 	r_framecount = 1;		// no dlightcache
 
 	GL_EnableMultitexture( true );
-	GL_SelectTexture( GL_TEXTURE1_SGIS );
+	GL_SelectTexture( GL_TEXTURE1_ARB );
 
 	/*
 	** setup the base lightstyles so the lightmaps won't have to be regenerated
@@ -1645,6 +1684,8 @@ void GL_BeginBuildingLightmaps (model_t *m)
 				   GL_LIGHTMAP_FORMAT, 
 				   GL_UNSIGNED_BYTE, 
 				   dummy );
+	// Com_Printf("1675Size: %i\n", BLOCK_WIDTH*BLOCK_HEIGHT);
+	checkGLError("glTextImage2dD");
 }
 
 /*

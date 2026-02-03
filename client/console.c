@@ -471,18 +471,38 @@ void Con_DrawInput (void)
 // add the cursor frame
 	text[key_linepos] = 10+((int)(cls.realtime>>8)&1);
 	
-// fill out remainder with spaces
-	for (i=key_linepos+1 ; i< con.linewidth ; i++)
+	/*
+	//i index is not allowed to be larger than MAXCMDLINE.
+	//for efficiency we use con.linewidth, because its all that is ever visible.
+	/*
+	int maxpos;
+	if ( con.linewidth > MAXCMDLINE ) {
+		// Com_Printf("con.linewidth > 256 : %i\n",con.linewidth);
+		maxpos = MAXCMDLINE;
+		//By not clearing teh full con.linewidth it creates a visual glitch.
+	} else {
+		// Com_Printf("con.linewidth is fine : %i\n",con.linewidth);
+		maxpos = con.linewidth;
+	}
+	*/
+	// int maxpos = con.linewidth > MAXCMDLINE ? MAXCMDLINE : con.linewidth; 
+	int maxpos = MAXCMDLINE;
+	for (i=key_linepos+1 ; i < maxpos; i++)
 		text[i] = ' ';
-		
+
 //	prestep if horizontally scrolling
 	if (key_linepos >= con.linewidth)
 		text += 1 + key_linepos - con.linewidth;
 		
+	// Com_Printf("EDIT_LINE = %i KEY_LINEPOS = %i\n",edit_line,key_linepos);
 // draw it
 	y = con.vislines-16;
 
-	for (i=0 ; i<con.linewidth ; i++)
+	// This has to draw the empty spaces too.
+	// text is a pointer, so becuase it had (key_linepos-con.linewidth) added to it
+	// needs limit
+	// still should only be showing con.linewidth
+	for (i=0 ; i<maxpos ; i++)
 		re.DrawChar ( (i+1)<<3, con.vislines - 22, text[i]);
 
 // remove cursor

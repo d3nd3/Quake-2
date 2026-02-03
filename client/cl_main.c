@@ -1674,10 +1674,22 @@ CL_Frame
 
 ==================
 */
+extern qboolean serverWriteActive;
 void CL_Frame (int msec)
 {
 	static int	extratime;
 	static int  lasttimecalled;
+
+	static int firstInit = 0;
+	static struct timespec start;
+	static struct timespec end;
+	static int frame_count = 0;
+  double fps;
+
+  if (firstInit == 0) {
+  	firstInit = 1;
+  	clock_gettime(CLOCK_MONOTONIC, &start);
+  }
 
 	if (dedicated->value)
 		return;
@@ -1691,6 +1703,22 @@ void CL_Frame (int msec)
 		if (extratime < 1000/cl_maxfps->value)
 			return;			// framerate is too high
 	}
+	frame_count+=1;
+	// Com_Printf("Frame Drawn!\n");
+	clock_gettime(CLOCK_MONOTONIC, &end);
+	        
+  double elapsed_time = (end.tv_sec - start.tv_sec) + 
+                        (end.tv_nsec - start.tv_nsec) / 1.0e9;
+  
+
+  if (elapsed_time >= 1.0) {  // Calculate FPS every second
+      fps = frame_count / elapsed_time;
+      // Com_Printf("FPS: %.2f %i\n", fps,extratime);
+      
+      // Reset counters
+      frame_count = 0;
+      clock_gettime(CLOCK_MONOTONIC, &start);  // Restart timing
+  }
 
 	// let the mouse activate or deactivate
 	IN_Frame ();
@@ -1700,6 +1728,8 @@ void CL_Frame (int msec)
 	cl.time += extratime;
 	cls.realtime = curtime;
 
+	//if (extratime > 20) Com_Printf("Lost MSECS\n");
+	// Com_Printf("%i\n",extratime);
 	extratime = 0;
 #if 0
 	if (cls.frametime > (1.0 / cl_minfps->value))
@@ -1713,6 +1743,8 @@ void CL_Frame (int msec)
 	if (msec > 5000)
 		cls.netchan.last_received = Sys_Milliseconds ();
 
+	
+	serverWriteActive = false;
 	// fetch results from server
 	CL_ReadPackets ();
 

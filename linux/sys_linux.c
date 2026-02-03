@@ -24,6 +24,10 @@
 
 #include "../linux/rw_linux.h"
 
+#include <X11/Xlib.h>
+#include <X11/Xatom.h>
+
+
 cvar_t *nostdout;
 
 unsigned	sys_frame_time;
@@ -273,9 +277,68 @@ void Sys_SendKeyEvents (void)
 
 /*****************************************************************************/
 
-char *Sys_GetClipboardData(void)
-{
-	return NULL;
+char *Sys_GetClipboardData(void) {
+    Display *display = XOpenDisplay(NULL);
+    if (!display) return NULL;
+
+    Window window = XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0, 1, 1, 0, 0, 0);
+    XSelectInput(display, window, SelectionNotify);
+
+    Atom clipboard = XInternAtom(display, "CLIPBOARD", False);
+    Atom primary = XA_PRIMARY;
+    char *result = NULL;
+
+    // Try CLIPBOARD first, then PRIMARY
+    Atom targets[] = {clipboard, primary};
+    for (int i = 0; i < 2; ++i) {
+        Atom selection = targets[i];
+        Atom utf8 = XInternAtom(display, "UTF8_STRING", True);
+        if (utf8 == None) {
+            utf8 = XA_STRING;
+        }
+
+        Atom prop = XInternAtom(display, "Q2_CLIPBOARD_PROP", False);
+        XConvertSelection(display, selection, utf8, prop, window, CurrentTime);
+        XFlush(display);
+
+        // Wait for SelectionNotify event
+        XEvent event;
+        int gotEvent = 0;
+        while (!gotEvent) {
+            XNextEvent(display, &event);
+            if (event.type == SelectionNotify && event.xselection.requestor == window) {
+                gotEvent = 1;
+            }
+        }
+
+        if (event.xselection.property == None) continue;
+
+        Atom actualType;
+        int actualFormat;
+        unsigned long nitems, bytesAfter;
+        unsigned char *data = NULL;
+        XGetWindowProperty(display, window, event.xselection.property,
+                           0, LONG_MAX, False, AnyPropertyType,
+                           &actualType, &actualFormat,
+                           &nitems, &bytesAfter, &data);
+
+        if (data && (actualType == utf8 || actualType == XA_STRING)) {
+            result = malloc(nitems + 1);
+            if (result) {
+                memcpy(result, data, nitems);
+                result[nitems] = '\0';
+            }
+            XFree(data);
+            break;
+        }
+
+        if (data) XFree(data);
+    }
+
+    XDestroyWindow(display, window);
+    XCloseDisplay(display);
+
+    return result;
 }
 
 int main(int argc, char *argv[])
@@ -301,10 +364,44 @@ int main(int argc, char *argv[])
     {
 // find time spent rendering last frame
 		do {
+			// struct timespec start, end;
+			    
+			// int counter;
+			// counter+=1;
+
+		    // // // Record start time
+		    // clock_gettime(CLOCK_MONOTONIC, &start);
+		    // int test1 = Sys_Milliseconds();
+		    // // Induce a 1 ms sleep
+
+		    // usleep(100);  // Sleep for 1000 microseconds (1 ms)
+		    
+		    // // Record end time
+		    // clock_gettime(CLOCK_MONOTONIC, &end);
+		    
+		    // // // Calculate the elapsed time in nanoseconds
+		    // long elapsed_ns = (end.tv_sec - start.tv_sec) * 1e9 + (end.tv_nsec - start.tv_nsec);
+		    // double elapsed_ms = elapsed_ns / 1e6;  // Convert to milliseconds
+		    		    
+		   	/*
+				To emulate SoF plus we would need to sleep after calling Sys_Milliseconds()
+		   	*/
 			newtime = Sys_Milliseconds ();
 			time = newtime - oldtime;
+
+			//Sleep here?? then time can be incorrect?
+
+			// Print the elapsed time
+			// Com_Printf("Elapsed time: %ld ns (%.3f ms)\n", elapsed_ns, elapsed_ms);
+			// Com_Printf("%i %i\n",time, counter);
+			// if (time>=1) counter=0;
 		} while (time < 1);
+		// time >= 1
+		// the deltaMsec >= 1
+		// See if the new value is enough to trigger 'clientFrame'
         Qcommon_Frame (time);
+
+        // Com_Printf("QCF: %i\n",Sys_Milliseconds()-newtime);
 		oldtime = newtime;
     }
 

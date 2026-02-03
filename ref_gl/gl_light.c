@@ -454,7 +454,7 @@ Combine and scale multiple lightmaps into the floating format in blocklights
 */
 void R_BuildLightMap (msurface_t *surf, byte *dest, int stride)
 {
-	int			smax, tmax;
+	int			smax, tmax;	
 	int			r, g, b, a, max;
 	int			i, j, size;
 	byte		*lightmap;
@@ -560,14 +560,26 @@ void R_BuildLightMap (msurface_t *surf, byte *dest, int stride)
 			{
 				for (i=0 ; i<size ; i++, bl+=3)
 				{
+					
+
 					bl[0] += lightmap[i*3+0] * scale[0];
 					bl[1] += lightmap[i*3+1] * scale[1];
 					bl[2] += lightmap[i*3+2] * scale[2];
+
+					
 				}
 			}
 			lightmap += size*3;		// skip to next lightmap
 		}
 	}
+
+#if 0
+	bl = s_blocklights;
+	for (i=0 ; i<size ; i++, bl+=3)
+	{
+		Com_Printf("After %f %f %f\n",bl[0], bl[1], bl[2]);
+	}
+#endif
 
 // add all the dynamic lights
 	if (surf->dlightframe == r_framecount)
@@ -575,7 +587,10 @@ void R_BuildLightMap (msurface_t *surf, byte *dest, int stride)
 
 // put into texture format
 store:
+	// len - 4 rows?
 	stride -= (smax<<2);
+	// stride -= smax*4*
+	// Com_Printf("stride is %i\n",stride);
 	bl = s_blocklights;
 
 	monolightmap = gl_monolightmap->string[0];
@@ -620,6 +635,7 @@ store:
 				** rescale all the color components if the intensity of the greatest
 				** channel exceeds 1.0
 				*/
+				
 				if (max > 255)
 				{
 					float t = 255.0F / max;
@@ -629,11 +645,30 @@ store:
 					b = b*t;
 					a = a*t;
 				}
+				/*
+				dest[0] = r/255.0f;
+				dest[1] = g/255.0f;
+				dest[2] = b/255.0f;
+				dest[3] = a/255.0f;
+				*/
+
+				// Com_Printf("Size %f %f %f\n",dest[0], dest[1], dest[2]);
+
+				// dest[0] = 0.0f;
+				// dest[1] = 0.0f;
+				// dest[2] = 0.0f;
+				// dest[3] = 0.0f;
+
+				// dest[0] = 0.0f;
+				// dest[1] = 0.0f;
+				// dest[2] = 0.0f;
+				// dest[3] = 0.0f;
 
 				dest[0] = r;
 				dest[1] = g;
 				dest[2] = b;
 				dest[3] = a;
+				// Com_Printf("red = %f\n",dest[0]);
 
 				bl += 3;
 				dest += 4;

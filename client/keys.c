@@ -247,19 +247,48 @@ void Key_Console (int key)
 		
 		if ( ( cbd = Sys_GetClipboardData() ) != 0 )
 		{
-			int i;
-
+			int allow_to_add_len;
 			strtok( cbd, "\n\r\b" );
 
-			i = strlen( cbd );
-			if ( i + key_linepos >= MAXCMDLINE)
-				i= MAXCMDLINE - key_linepos;
+			//excludes null char
+			allow_to_add_len = strlen( cbd );
 
-			if ( i > 0 )
+			//key_linepos points to the null character
+			//but its length corresponds to the non-null characters.
+
+			//excludes null char. (MAXCMDLINE-1) non-null characters allowed.
+			if ( allow_to_add_len + key_linepos >= MAXCMDLINE ) {
+				Com_Printf("Pasted %i characters\n",allow_to_add_len);
+
+				//excluding null char.
+				allow_to_add_len= (MAXCMDLINE-1) - key_linepos;
+			}
+			//allow_to_add_len fits already.
+
+			//key_linepos starts at 1 because of ] or > symbol.
+			if ( allow_to_add_len > 0 )
 			{
-				cbd[i]=0;
+				//allow_to_add_len  is 255
+				Com_Printf("New allow_to_add_len is : %i\n",allow_to_add_len);
+
+				//Because index 255 is the max index to hold null
+				//We only store 255 characters. not 256.
+
+				//ensure clipboard is null character ended?
+				cbd[allow_to_add_len]=0; //this clamps cbd to size i+1 , i if exclude null.
+				//append cbd to key_lines
+
+				int len = strlen(cbd);
+				Com_Printf("strlen(cbd) = %d\n", len);
+				Com_Printf("cbd[len] = [%d]\n", cbd[len]);  // Should be 0
+
+				//I thought this might be needed. For new line not being null terminated. (see ENTER).
+				// key_lines[edit_line][key_linepos] = 0x00;
+
 				strcat( key_lines[edit_line], cbd );
-				key_linepos += i;
+
+				//key_linepos should only be allowed to be set to 255 max.
+				key_linepos += allow_to_add_len;
 			}
 			free( cbd );
 		}

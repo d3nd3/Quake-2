@@ -20,6 +20,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // r_main.c
 #include "gl_local.h"
 
+#include <GLFW/glfw3.h>
+#include <dlfcn.h>
+
 void R_Clear (void);
 
 viddef_t	vid;
@@ -1243,6 +1246,47 @@ int R_Init( void *hinstance, void *hWnd )
 	/*
 	** grab extensions
 	*/
+#ifdef __linux__
+	if ( glfwExtensionSupported("WGL_EXT_swap_control_tear") || glfwExtensionSupported("GLX_EXT_swap_control_tear") )
+	{
+		qlglSwapIntervalEXT = &glfwSwapInterval;
+		ri.Con_Printf( PRINT_ALL, "...enabling WGL_EXT_swap_control\n" );
+	}
+	// Get the required Vulkan extensions
+	uint32_t extensionCount = 0;
+	const char** extensions = glfwGetRequiredInstanceExtensions(&extensionCount);
+
+	// Print the extensions
+	ri.Con_Printf(PRINT_ALL, "Required Vulkan extensions:\n");
+	for (uint32_t i = 0; i < extensionCount; ++i) {
+	   ri.Con_Printf(PRINT_ALL, "  %s\n", extensions[i]);
+	}
+	
+	if ( glfwExtensionSupported("GL_ARB_multitexture") )
+	{
+		if ( gl_ext_multitexture->value )
+		{
+
+			ri.Con_Printf( PRINT_ALL, "...using GL_ARB_multitexture\n" );
+
+			// Open the OpenGL library
+			void *handle = dlopen("libGL.so", RTLD_LAZY);
+			if (handle) {
+				    // Get the address of the function
+					qglMTexCoord2fSGIS = (void*)dlsym(handle, "glMultiTexCoord2fARB");// ( void * ) qwglGetProcAddress( "glMultiTexCoord2fARB" );
+					qglSelectTextureSGIS = (void*)dlsym(handle, "glActiveTextureARB");//( void * ) qwglGetProcAddress( "glActiveTextureARB" );
+
+					dlclose(handle);
+			}
+			
+		}
+		else
+		{
+			ri.Con_Printf( PRINT_ALL, "...ignoring GL_ARB_multitexture\n" );
+		}
+	}
+
+#endif
 #ifdef WIN32
 	if ( strstr( gl_config.extensions_string, "GL_EXT_compiled_vertex_array" ) || 
 		 strstr( gl_config.extensions_string, "GL_SGI_compiled_vertex_array" ) )

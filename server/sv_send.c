@@ -487,6 +487,7 @@ qboolean SV_RateDrop (client_t *c)
 SV_SendClientMessages
 =======================
 */
+qboolean serverWriteActive = false;
 void SV_SendClientMessages (void)
 {
 	int			i;
@@ -546,21 +547,25 @@ void SV_SendClientMessages (void)
 		if (sv.state == ss_cinematic 
 			|| sv.state == ss_demo 
 			|| sv.state == ss_pic
-			)
+			) {
+			serverWriteActive = true;
 			Netchan_Transmit (&c->netchan, msglen, msgbuf);
+		}
 		else if (c->state == cs_spawned)
 		{
 			// don't overrun bandwidth
 			if (SV_RateDrop (c))
 				continue;
-
+			serverWriteActive = true;
 			SV_SendClientDatagram (c);
 		}
 		else
 		{
 	// just update reliable	if needed
-			if (c->netchan.message.cursize	|| curtime - c->netchan.last_sent > 1000 )
+			if (c->netchan.message.cursize	|| curtime - c->netchan.last_sent > 1000 ) {
+				serverWriteActive = true;
 				Netchan_Transmit (&c->netchan, 0, NULL);
+			}
 		}
 	}
 }

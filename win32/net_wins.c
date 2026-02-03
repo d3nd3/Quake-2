@@ -289,6 +289,7 @@ LOOPBACK BUFFERS FOR LOCAL PLAYER
 
 qboolean	NET_GetLoopPacket (netsrc_t sock, netadr_t *net_from, sizebuf_t *net_message)
 {
+
 	int		i;
 	loopback_t	*loop;
 

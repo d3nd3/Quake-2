@@ -108,10 +108,10 @@ qboolean SNDDMA_Init(void)
 		return 0;
     }
 
-    Com_Printf("bytes: %i\n",info.bytes);
-    Com_Printf("fragments: %i\n",info.fragments);
-    Com_Printf("fragstotal: %i\n",info.fragstotal);
-    Com_Printf("fragsize: %i\n\n",info.fragsize);
+    Com_Printf("bytes: %i\n",info.bytes); //4096
+    Com_Printf("fragments: %i\n",info.fragments); //8
+    Com_Printf("fragstotal: %i\n",info.fragstotal); //8
+    Com_Printf("fragsize: %i\n\n",info.fragsize); //512
 
 
 /*
@@ -120,8 +120,8 @@ qboolean SNDDMA_Init(void)
     
     // http://manuals.opensound.com/developer/SNDCTL_DSP_SETFRAGMENT.html
 
-    // lower this the better
-    int frag_size = 16;
+    // lower this the better (native linux 1 or 2, wsl:16?)
+    int frag_size = 2;
     int max_fragments = info.bytes/frag_size;
 
     frag_size = (int)round(log2f(info.bytes/max_fragments));
@@ -140,10 +140,10 @@ qboolean SNDDMA_Init(void)
 		return 0;
     }
 
-    Com_Printf("bytes: %i\n",info.bytes);
-    Com_Printf("fragments: %i\n",info.fragments);
-    Com_Printf("fragstotal: %i\n",info.fragstotal);
-    Com_Printf("fragsize: %i\n",info.fragsize);
+    Com_Printf("bytes: %i\n",info.bytes); //4096
+    Com_Printf("fragments: %i\n",info.fragments); //512
+    Com_Printf("fragstotal: %i\n",info.fragstotal); //512
+    Com_Printf("fragsize: %i\n",info.fragsize); //16
     
 // set sample bits & speed
 
