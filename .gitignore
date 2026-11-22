@@ -4,3 +4,8 @@
 *.o
 baseq2/
 *.ssv
+
+# diagram + front page (repo docs, not build output)
+!/docs/**
+!/scripts/**
+!/HUMANS.md

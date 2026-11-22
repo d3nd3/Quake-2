@@ -1,0 +1,111 @@
+# Quake-2 — system overview (source of truth).
+# d3nd3 fork of id Software's GPL 3.19 release: thin fork-origin map, not a re-documentation
+# of id's engine. Render: scripts/render-diagram.sh (svg light+dark, png dark for gpm desktop).
+# Rule: if a fork patch, build path or the WIP branch changes, update this file in the same commit.
+
+title: |md
+  **Quake-2** — id's GPL 3.19 source, forked by d3nd3: GLFW input/window, 64-bit Linux build, SoF movement tweaks, and a tick-pacing branch in progress
+| {near: top-center}
+
+direction: right
+grid-columns: 2
+grid-rows: 2
+
+entry: Entry points {
+  direction: down
+  lin: `linux/makefile` → `quake2` (x86-64) + `ref_gl.so` · the build that actually runs here
+  win: `quake2.dsp` / `builddir/makefile` → `quake2.exe`, `q2ded` · 32-bit VC6-era path
+  glfw: `linux/gl_glfw.c` · GLFW window + GL context, event pump (fork change)
+  input: `linux/in_linux.c` → `client/keys.c` · keyboard/mouse into key events and binds
+  console: `client/console.c` · console text, cvars, remote commands
+}
+
+core: Core · id engine, fork deltas marked {
+  direction: down
+  qcommon: `qcommon/common.c` · `Qcommon_Frame` loop, cvar/cmd registry, filesystem, netchan
+  client: `client/cl_main.c` · client frame, usercmds, snapshot parse + prediction
+  server: `server/sv_main.c` · listen/dedicated frame, client slots, snapshot send
+  renderer: `ref_gl/gl_*.c` · BSP world, models, 2D — `gl_log 1` dumps GL calls
+  sound: `client/snd_dma.c` + `linux/snd_linux.c` · mix sfx into DMA, feed the device
+  gamedll: `game/g_*.c` → `gamex86_64.so` · gameplay rules as a runtime-loaded DLL
+  pmove: `qcommon/pmove.c` · shared player movement — the SoF straight-move fix lives here
+  tickpace: `qcommon/tickpace.c` · **WIP** tick-pacing testbed on branch `diag/settle-bug`
+}
+
+state: State · local, mostly gitignored {
+  direction: down
+  baseq2: `baseq2/` · player-supplied paks, `config.cfg`, `save/*.ssv` — ignored on purpose
+  builddir: `builddir/` · object files plus a tracked makefile, committed binaries
+  glog: `baseq2/gl.log` · `gl_log 1` output, truncated each run
+  diag: `tools/settle_diag/` + `tickpace_autotest.result` · WIP settle measurements, written by tickpace
+}
+
+ext: External {
+  direction: down
+  upstream: `id-Software/Quake-2` · upstream remote = fork point, untouched GPL base
+  gpu: OpenGL driver · GLX/DRI below `qgl_linux.c`
+  x11: X11 / Wayland · what GLFW sits on
+  alsa: ALSA / OSS device · raw PCM out
+  retail: retail Q2 data · copyrighted paks, never in this repo
+}
+
+entry.lin -> core.qcommon: "same C sources"
+entry.win -> core.qcommon
+entry.glfw -> core.renderer: "GL context"
+entry.input -> core.client: "key events"
+entry.console -> core.qcommon: "cvars, cmds"
+
+core.qcommon -> core.client
+core.qcommon -> core.server
+core.qcommon -> core.pmove
+core.client -> core.renderer
+core.client -> core.sound
+core.client -> core.gamedll
+core.server -> core.gamedll
+core.tickpace -> core.qcommon: "wraps the frame loop"
+
+core.qcommon -> state.baseq2: "FS_* reads paks"
+core.gamedll -> state.baseq2: "loaded from baseq2/"
+core.renderer -> state.glog
+
+core.renderer -> ext.gpu
+entry.glfw -> ext.x11
+core.sound -> ext.alsa
+
+classes: {
+  entry: {style.stroke: "#118ab2"; style.stroke-width: 2}
+  core: {style.stroke: "#2a9d8f"; style.stroke-width: 2}
+  store: {style.stroke: "#e9c46a"; style.stroke-width: 2}
+  ext: {style.stroke: "#9b5de5"; style.stroke-width: 2; style.stroke-dash: 4}
+  wip: {style.stroke: "#ef476f"; style.stroke-width: 3; style.stroke-dash: 3}
+}
+
+entry.lin.class: entry
+entry.win.class: entry
+entry.glfw.class: entry
+entry.input.class: entry
+entry.console.class: entry
+
+core.qcommon.class: core
+core.client.class: core
+core.server.class: core
+core.renderer.class: core
+core.sound.class: core
+core.gamedll.class: core
+core.pmove.class: core
+core.tickpace.class: wip
+
+state.baseq2.shape: cylinder
+state.builddir.shape: cylinder
+state.glog.shape: cylinder
+state.diag.shape: cylinder
+state.baseq2.class: store
+state.builddir.class: store
+state.glog.class: store
+state.diag.class: wip
+
+ext.upstream.class: ext
+ext.gpu.class: ext
+ext.x11.class: ext
+ext.alsa.class: ext
+ext.retail.class: ext
