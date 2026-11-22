@@ -9,10 +9,17 @@
 CFLAGS = \
  	$(CUSTOM_DEFINE) \
 	-D __linux__ \
+	-D_DEFAULT_SOURCE \
+	-std=c99 \
 	-c \
 	-g \
-	-fPIC \
 	-w \
+	-Wno-error=int-conversion \
+	-Wno-error=implicit-function-declaration \
+	-Wno-error=incompatible-pointer-types \
+	-Wno-error=return-mismatch \
+	-Wno-error=implicit-int \
+	-fPIC \
 	-Dstricmp=strcasecmp
 # 	-O
 # 	-ffast-math -funroll-loops \
@@ -43,7 +50,8 @@ $(ODIR)/sv_init.o \
 $(ODIR)/sv_main.o \
 $(ODIR)/sv_send.o \
 $(ODIR)/sv_user.o \
-$(ODIR)/sv_world.o
+$(ODIR)/sv_world.o \
+$(ODIR)/tickpace.o
 
 
 # old fx code choose between cl_newfx and cl_fx
@@ -432,6 +440,9 @@ $(ODIR)/crc.o : ../qcommon/crc.c
 	cc $(CFLAGS) -o $@ $?
 
 $(ODIR)/pmove.o : ../qcommon/pmove.c
+	cc $(CFLAGS) -o $@ $?
+
+$(ODIR)/tickpace.o : ../server/tickpace.c
 	cc $(CFLAGS) -o $@ $?
 
 #----------------------------------------------------------------------

@@ -21,6 +21,7 @@
 #include <dlfcn.h>
 
 #include "../qcommon/qcommon.h"
+#include "../qcommon/tickpace.h"
 
 #include "../linux/rw_linux.h"
 
@@ -300,10 +301,17 @@ int main(int argc, char *argv[])
     while (1)
     {
 // find time spent rendering last frame
-		do {
+		if (TickPace_WinLoop ()) {
+			if (!TickPace_ConsumeSkipNextSleep ())
+				usleep (1000);
 			newtime = Sys_Milliseconds ();
 			time = newtime - oldtime;
-		} while (time < 1);
+		} else {
+			do {
+				newtime = Sys_Milliseconds ();
+				time = newtime - oldtime;
+			} while (time < 1);
+		}
         Qcommon_Frame (time);
 		oldtime = newtime;
     }

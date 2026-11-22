@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 // common.c -- misc functions used in client and server
 #include "qcommon.h"
+#include "tickpace.h"
 #include <setjmp.h>
 
 #define	MAXPRINTMSG	4096
@@ -1413,6 +1414,7 @@ void Qcommon_Init (int argc, char **argv)
 
 	Cmd_Init ();
 	Cvar_Init ();
+	TickPace_Init ();
 
 	Key_Init ();
 
@@ -1496,6 +1498,8 @@ void Qcommon_Frame (int msec)
 	if (setjmp (abortframe) )
 		return;			// an ERR_DROP was thrown
 
+	TickPace_QcommonFrame (msec);
+
 	if ( log_stats->modified )
 	{
 		log_stats->modified = false;
@@ -1546,12 +1550,17 @@ void Qcommon_Frame (int msec)
 		if (s)
 			Cbuf_AddText (va("%s\n",s));
 	} while (s);
+	TickPace_AutotestBeforeCbuf ();
 	Cbuf_Execute ();
+
+	TickPace_SvFramePre (&msec);
 
 	if (host_speeds->value)
 		time_before = Sys_Milliseconds ();
 
 	SV_Frame (msec);
+
+	TickPace_SvFramePost (msec);
 
 	if (host_speeds->value)
 		time_between = Sys_Milliseconds ();		
@@ -1575,7 +1584,9 @@ void Qcommon_Frame (int msec)
 		cl -= rf;
 		Com_Printf ("all:%3i sv:%3i gm:%3i cl:%3i rf:%3i\n",
 			all, sv, gm, cl, rf);
-	}	
+	}
+
+	TickPace_AutotestCheck ();
 }
 
 /*
